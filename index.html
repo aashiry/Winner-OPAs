@@ -160,13 +160,13 @@ function loginView(msg){
   <button class="btn" id="lb" style="justify-content:center">Sign in · دخول</button></form></div>`;
   $('#lf').onsubmit=async e=>{e.preventDefault();await busy($('#lb'),async()=>{const {data,error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});if(error)throw new Error('بيانات الدخول غير صحيحة');await loadAll(data.user.id)})};
 }
-async function logout(){await sb.auth.signOut();S.me=null;location.hash='';loginView()}
+async function logout(){await sb.auth.signOut({scope:'local'});S.me=null;location.hash='';loginView()}
 async function loadAll(uid){
   const [u,p,d,f]=await Promise.all([sb.from('opa_users').select('*'),sb.from('opa_positions').select('*').order('sort'),sb.from('opa_departments').select('*').order('sort'),sb.from('opa_forms').select('*').order('sort')]);
   for(const r of [u,p,d,f])if(r.error){toast(errMsg(r.error),true)}
   S.users={};(u.data||[]).forEach(x=>S.users[x.id]=x);
   S.me=S.users[uid];
-  if(!S.me||!S.me.active){await sb.auth.signOut();return loginView('هذا الحساب غير مسجّل أو غير مفعّل في نظام الإجراءات التشغيلية – راجع مدير النظام')}
+  if(!S.me||!S.me.active){await sb.auth.signOut({scope:'local'});return loginView('هذا الحساب غير مسجّل أو غير مفعّل في نظام الإجراءات التشغيلية – راجع مدير النظام')}
   S.pos={};(p.data||[]).forEach(x=>S.pos[x.code]=x);
   S.depts=d.data||[];S.forms={};(f.data||[]).forEach(x=>S.forms[x.code]=x);
   shell();subscribe();await refreshInbox();await refreshNotifs();route();
