@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winner OPAs – الإجراءات التشغيلية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#1b2330;--navy2:#24324a;--blue:#2d5fa3;--blue2:#3a74c4;--green:#6fae3f;--green-bg:#e6f4dd;--amber:#c98a12;--amber-bg:#fdf1d8;--red:#c0392b;--red-bg:#fbe3e0;--purple:#6b4bb8;--purple-bg:#ece6fa;--grey:#6b7686;--grey-bg:#eceff3;--bg:#f2f4f8;--card:#fff;--line:#dde3ec;--ink:#1d2734;--muted:#6b7686}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tajawal,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+a{color:var(--blue);text-decoration:none;cursor:pointer}
+button{font-family:inherit}
+header.top{background:linear-gradient(90deg,var(--navy),var(--navy2));color:#fff;border-bottom:3px solid var(--green);position:sticky;top:0;z-index:20}
+.top-in{display:flex;align-items:center;gap:14px;padding:10px 22px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;cursor:pointer}
+.brand img{height:48px}
+.brand h1{font-size:17px;margin:0;font-weight:800}
+.brand small{display:block;color:#b9c3d3;font-size:12px;font-weight:500;margin-top:2px}
+nav.main{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nb{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;font-size:13.5px;font-weight:700;cursor:pointer;position:relative}
+.nb:hover,.nb.on{background:rgba(255,255,255,.14)}
+.nb .cnt{position:absolute;top:-7px;left:-7px;background:#e74c3c;color:#fff;border-radius:10px;font-size:11px;min-width:19px;height:19px;line-height:19px;text-align:center;padding:0 4px}
+.who{font-size:12.5px;color:#cfd7e3;padding:0 4px}
+main{max-width:1180px;margin:0 auto;padding:18px 20px 60px}
+.crumb{font-size:13.5px;color:var(--muted);margin-bottom:8px}
+h2.pt{color:var(--blue);font-size:24px;margin:4px 0 14px;font-weight:800}
+h3.sec{color:var(--blue);font-size:16.5px;margin:22px 0 10px;font-weight:800}
+.card{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(20,30,50,.08);border-top:4px solid var(--blue);padding:16px 18px;margin-bottom:14px}
+.card.g{border-top-color:var(--green)}.card.a{border-top-color:var(--amber)}.card.r{border-top-color:var(--red)}.card.p{border-top-color:var(--purple)}.card.n{border-top-color:var(--navy)}
+.empty{border:1.5px dashed var(--line);border-radius:10px;padding:26px;text-align:center;color:var(--muted);background:#fff}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:9px;padding:10px 16px;font-weight:800;font-size:14.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--blue2)}.btn.g{background:var(--green)}.btn.r{background:var(--red)}.btn.a{background:var(--amber)}.btn.l{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}.btn.sm{padding:6px 11px;font-size:13px;border-radius:7px}
+.btn:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-block;border-radius:20px;padding:3px 11px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.s-pending,.s-settlement_review{background:#e2ecfa;color:var(--blue)}.s-returned,.s-awaiting_settlement{background:var(--amber-bg);color:var(--amber)}.s-awaiting_transfer{background:var(--purple-bg);color:var(--purple)}.s-closed{background:var(--green-bg);color:#3f7c1c}.s-rejected{background:var(--red-bg);color:var(--red)}.s-cancelled{background:var(--grey-bg);color:var(--grey)}
+.f-record{background:var(--grey-bg);color:var(--grey)}.f-approve{background:#e2ecfa;color:var(--blue)}.f-transfer,.f-transfer_settle{background:var(--purple-bg);color:var(--purple)}
+table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(20,30,50,.07)}
+table.t th{background:#e8eef7;color:var(--blue);font-weight:800;font-size:13.5px;text-align:right;padding:10px 12px}
+table.t td{padding:10px 12px;border-top:1px solid #eef1f5;font-size:14px;vertical-align:top}
+table.t tr.clk{cursor:pointer}table.t tr.clk:hover td{background:#f6f9fd}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.tile{background:#fff;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(20,30,50,.08);border-top:4px solid var(--blue);cursor:pointer;transition:.15s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(20,30,50,.12)}
+.tile .ic{font-size:30px}.tile b{display:block;font-size:16.5px;margin:8px 0 4px}.tile span{color:var(--muted);font-size:13px}
+.tile .badge{float:left;background:#e74c3c;color:#fff;border-radius:12px;font-size:12px;padding:2px 8px;font-weight:700}
+.kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.kpi{background:#fff;border-radius:12px;padding:12px 18px;box-shadow:0 1px 3px rgba(20,30,50,.08);min-width:170px;cursor:pointer;border-right:5px solid var(--blue)}
+.kpi b{font-size:26px;display:block;color:var(--navy)}.kpi span{color:var(--muted);font-size:13px}
+.kpi.a{border-right-color:var(--amber)}.kpi.g{border-right-color:var(--green)}.kpi.p{border-right-color:var(--purple)}
+#notif{max-width:1180px;margin:0 auto;padding:12px 20px 0}
+.nbar{display:flex;align-items:center;gap:10px;background:#fff7e0;border:1px solid #f3d98a;border-right:5px solid var(--amber);border-radius:10px;padding:10px 14px;margin-bottom:8px;cursor:pointer;font-weight:700;font-size:14px;animation:pop .3s}
+.nbar.transferred,.nbar.done{background:#ecf7e4;border-color:#bfe0a7;border-right-color:var(--green)}
+.nbar.returned,.nbar.rejected{background:#fdecea;border-color:#f3c1bb;border-right-color:var(--red)}
+.nbar.action,.nbar.transfer{background:#e9f1fc;border-color:#bcd3f2;border-right-color:var(--blue)}
+.nbar .x{margin-inline-start:auto;color:var(--muted);font-weight:500;font-size:12.5px}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
+.forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.fcard{background:#fff;border-radius:11px;padding:14px 16px;box-shadow:0 1px 3px rgba(20,30,50,.08);display:flex;flex-direction:column;gap:6px;border-top:3px solid var(--blue)}
+.fcard.record{border-top-color:var(--grey)}.fcard.transfer,.fcard.transfer_settle{border-top-color:var(--purple)}
+.fcard .code{font-size:12px;color:var(--muted);direction:ltr;text-align:right}
+.fcard b{font-size:15.5px}
+.chainp{font-size:12.5px;color:var(--muted);line-height:1.7}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px}
+.grid .full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:13.5px;color:#34445a}
+label.f .req{color:var(--red)}
+input,select,textarea{font-family:inherit;font-size:14.5px;border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue2);box-shadow:0 0 0 3px rgba(58,116,196,.15)}
+textarea{min-height:80px;resize:vertical}
+.items{width:100%;border-collapse:collapse}
+.items th{background:#eef3fa;font-size:12.5px;padding:7px;text-align:right;color:var(--blue)}
+.items td{padding:4px;border-bottom:1px solid #eef1f5}
+.items input{padding:7px;font-size:13.5px}
+.items .del{background:none;border:0;color:var(--red);font-size:18px;cursor:pointer}
+.total{font-weight:800;color:var(--navy);margin-top:6px}
+.kv{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 18px}
+.kv div{padding:7px 0;border-bottom:1px dashed #e5e9f0}
+.kv .full{grid-column:1/-1}
+.kv small{display:block;color:var(--muted);font-size:12px;font-weight:700}
+.kv span{white-space:pre-wrap}
+.steps{display:flex;flex-direction:column;gap:0}
+.stp{display:flex;gap:12px;position:relative;padding-bottom:14px}
+.stp:before{content:"";position:absolute;right:13px;top:28px;bottom:0;width:2px;background:#dde3ec}
+.stp:last-child:before{display:none}
+.dot{width:28px;height:28px;border-radius:50%;background:#dde3ec;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex:none;z-index:1}
+.stp.ok .dot{background:var(--green)}.stp.cur .dot{background:var(--blue);box-shadow:0 0 0 5px rgba(45,95,163,.18)}.stp.skip .dot{background:#b8c1ce}.stp.bad .dot{background:var(--red)}.stp.ret .dot{background:var(--amber)}
+.stp b{font-size:14.5px}.stp .m{font-size:12.5px;color:var(--muted);margin-top:2px}
+.two{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.files a{display:inline-flex;align-items:center;gap:6px;background:#eef3fa;border-radius:8px;padding:6px 10px;margin:3px;font-size:13.5px;font-weight:700}
+.files a.transfer{background:var(--purple-bg);color:var(--purple)}.files a.settlement{background:var(--amber-bg);color:var(--amber)}
+.log{font-size:13px}.log div{padding:6px 0;border-bottom:1px solid #f0f2f6}.log small{color:var(--muted)}
+.modal-bg{position:fixed;inset:0;background:rgba(15,22,35,.55);display:flex;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:40px 12px}
+.modal{background:#fff;border-radius:14px;max-width:640px;width:100%;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 14px;color:var(--blue)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 20px;border-radius:10px;font-weight:700;z-index:99;display:none;max-width:90%;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#toast.err{background:var(--red)}
+.login{max-width:420px;margin:70px auto;background:#fff;border-radius:16px;box-shadow:0 10px 40px rgba(20,30,50,.15);overflow:hidden}
+.login .hd{background:linear-gradient(90deg,var(--navy),var(--navy2));padding:24px;text-align:center;border-bottom:3px solid var(--green)}
+.login .hd img{height:62px}.login .hd div{color:#fff;font-weight:800;margin-top:8px}
+.login .bd{padding:24px;display:flex;flex-direction:column;gap:14px}
+.filters{display:grid;grid-template-columns:2fr 1.4fr 1fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.mx-step{display:inline-flex;gap:4px;align-items:center;background:#eef3fa;border-radius:8px;padding:4px 6px;margin:3px}
+.mx-step select{width:auto;padding:4px;font-size:13px}.mx-step input{width:90px;padding:4px;font-size:13px}
+.note{background:#f4f8fd;border-right:4px solid var(--blue2);padding:10px 14px;border-radius:8px;font-size:13.5px;color:#34445a;margin-bottom:12px}
+.hint{font-size:12.5px;color:var(--muted)}
+.print-only{display:none}
+@media(max-width:820px){.grid,.kv,.two,.filters{grid-template-columns:1fr}.brand h1{font-size:15px}.brand img{height:38px}main{padding:14px}}
+@media print{header.top,#notif,.noprint,nav{display:none!important}.print-only{display:block}body{background:#fff}main{max-width:none;padding:0}.card{box-shadow:none;border:1px solid #ccd;break-inside:avoid}.two{grid-template-columns:1.5fr 1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+const LOGO='data:image/png;base64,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';
+const FORM_FIELDS={"GEN-01":{"payee":null,"amount":false,"list":[{"k":"type","l":"نوع الطلب","t":"select","opts":["طلب موافقة","مذكرة للعلم","طلب صلاحية","اقتراح تحسين","أخرى"]},{"k":"to","l":"موجّه إلى","t":"text"},{"k":"body","l":"الموضوع والتفاصيل","t":"textarea","full":true,"req":true},{"k":"needed","l":"تاريخ الاحتياج","t":"date"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-MR-01-1":{"payee":null,"amount":false,"list":[{"k":"date","l":"تاريخ الاجتماع","t":"date","req":true},{"k":"attendees","l":"الحضور","t":"textarea","full":true},{"k":"inputs","l":"مدخلات المراجعة (نتائج التدقيق، شكاوى العملاء، أداء العمليات، الإجراءات التصحيحية…)","t":"textarea","full":true},{"k":"decisions","l":"القرارات","t":"items","cols":[{"k":"item","l":"القرار / الإجراء","w":4},{"k":"owner","l":"المسؤول","w":2},{"k":"due","l":"الموعد","t":"date","w":1}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-MR-01-2":{"payee":null,"amount":false,"list":[{"k":"meeting","l":"مرجع محضر الاجتماع","t":"text"},{"k":"follow","l":"متابعة القرارات","t":"items","cols":[{"k":"item","l":"القرار","w":3},{"k":"owner","l":"المسؤول","w":2},{"k":"status","l":"الحالة","w":1},{"k":"note","l":"ملاحظات","w":2}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"FN-CA":{"payee":"المستلم / المستفيد","amount":true,"list":[{"k":"purpose","l":"الغرض من العهدة","t":"textarea","full":true,"req":true},{"k":"project","l":"المشروع / الموقع / العميل","t":"text"},{"k":"needed","l":"تاريخ الاحتياج","t":"date"},{"k":"method","l":"طريقة الصرف","t":"select","opts":["تحويل بنكي","نقداً"]},{"k":"bank","l":"البنك","t":"text"},{"k":"iban","l":"رقم الآيبان IBAN","t":"text"},{"k":"settle_by","l":"موعد التسوية المتوقع","t":"date"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-FN-01-3":{"payee":"المورد / المستفيد","amount":true,"list":[{"k":"kind","l":"نوع الدفعة","t":"select","opts":["فاتورة مورد","مستخلص","دفعة مقدمة","رواتب / مستحقات","مصروف تشغيلي","أخرى"]},{"k":"inv_no","l":"رقم الفاتورة / المستخلص","t":"text"},{"k":"po_no","l":"رقم أمر الشراء / العقد","t":"text"},{"k":"match_ref","l":"مرجع المطابقة الثلاثية","t":"text"},{"k":"bank","l":"البنك","t":"text"},{"k":"iban","l":"رقم الآيبان IBAN","t":"text"},{"k":"due","l":"تاريخ الاستحقاق","t":"date"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-FN-01-1":{"payee":"المورد","amount":true,"list":[{"k":"po_no","l":"رقم أمر الشراء","t":"text","req":true},{"k":"grn_no","l":"رقم سند الإدخال","t":"text","req":true},{"k":"inv_no","l":"رقم فاتورة المورد","t":"text","req":true},{"k":"m_qty","l":"مطابقة الكمية","t":"select","opts":["مطابق","غير مطابق"]},{"k":"m_price","l":"مطابقة السعر","t":"select","opts":["مطابق","غير مطابق"]},{"k":"m_total","l":"مطابقة الإجمالي والضريبة","t":"select","opts":["مطابق","غير مطابق"]},{"k":"m_terms","l":"مطابقة الشروط","t":"select","opts":["مطابق","غير مطابق"]},{"k":"diff","l":"قيمة الفرق (إن وجد)","t":"num"},{"k":"result","l":"النتيجة","t":"select","opts":["مطابق – يُصرف","استثناء – يحتاج اعتماد"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-FN-01-2":{"payee":"المقاول / العميل","amount":true,"list":[{"k":"contract","l":"رقم العقد / جدول الكميات","t":"text","req":true},{"k":"progress","l":"مرجع الإنجاز المعتمد","t":"text"},{"k":"claim_no","l":"رقم المستخلص","t":"text","req":true},{"k":"m_qty","l":"مطابقة الكميات المنجزة","t":"select","opts":["مطابق","غير مطابق"]},{"k":"m_rate","l":"مطابقة الأسعار","t":"select","opts":["مطابق","غير مطابق"]},{"k":"retention","l":"المحتجزات","t":"num"},{"k":"result","l":"النتيجة","t":"select","opts":["مطابق – يُصرف","استثناء – يحتاج اعتماد"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PU-01-1":{"payee":"المورد المقترح","amount":true,"list":[{"k":"project","l":"المشروع / الموقع / العميل","t":"text"},{"k":"reason","l":"سبب الطلب","t":"textarea","full":true,"req":true},{"k":"needed","l":"تاريخ الاحتياج","t":"date"},{"k":"priority","l":"الأولوية","t":"select","opts":["عادي","عاجل","طارئ"]},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1},{"k":"price","l":"سعر الوحدة","t":"num","w":1}],"price":true,"full":true},{"k":"vat","l":"الأسعار شاملة ضريبة القيمة المضافة؟","t":"select","opts":["لا","نعم"]},{"k":"bank","l":"البنك","t":"text"},{"k":"iban","l":"رقم الآيبان IBAN","t":"text"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PU-01-3":{"payee":"المورد","amount":false,"list":[{"k":"pr_ref","l":"مرجع طلب الشراء","t":"text"},{"k":"deadline","l":"آخر موعد لاستلام العرض","t":"date"},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PU-01-5":{"payee":null,"amount":true,"list":[{"k":"pr_ref","l":"مرجع طلب الشراء","t":"text"},{"k":"offers","l":"العروض","t":"items","cols":[{"k":"supplier","l":"المورد","w":3},{"k":"price","l":"السعر الإجمالي","t":"num","w":1},{"k":"lead","l":"مدة التوريد","w":1},{"k":"warranty","l":"الضمان","w":1},{"k":"note","l":"ملاحظات","w":2}],"price":false,"full":true},{"k":"winner","l":"المورد الموصى به","t":"text","req":true},{"k":"why","l":"مبرر الاختيار","t":"textarea","full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PU-01-4":{"payee":"المورد","amount":true,"list":[{"k":"pr_ref","l":"مرجع طلب الشراء / المقارنة","t":"text"},{"k":"delivery","l":"مكان وموعد التسليم","t":"text"},{"k":"terms","l":"شروط الدفع","t":"text"},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1},{"k":"price","l":"سعر الوحدة","t":"num","w":1}],"price":true,"full":true},{"k":"vat","l":"الأسعار شاملة ضريبة القيمة المضافة؟","t":"select","opts":["لا","نعم"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PU-01-2":{"payee":null,"amount":false,"list":[{"k":"project","l":"المشروع / الموقع / العميل","t":"text"},{"k":"needed","l":"تاريخ الاحتياج","t":"date"},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PU-02-1":{"payee":"اسم المورد","amount":false,"list":[{"k":"activity","l":"نشاط المورد / المواد","t":"text"},{"k":"s_quality","l":"الجودة","t":"select","opts":["1","2","3","4","5"]},{"k":"s_price","l":"السعر","t":"select","opts":["1","2","3","4","5"]},{"k":"s_delivery","l":"الالتزام بالتوريد","t":"select","opts":["1","2","3","4","5"]},{"k":"s_service","l":"خدمة ما بعد البيع","t":"select","opts":["1","2","3","4","5"]},{"k":"result","l":"النتيجة","t":"select","opts":["معتمد","معتمد بشروط","غير معتمد"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PU-02-3":{"payee":"المورد","amount":false,"list":[{"k":"po_no","l":"رقم أمر الشراء","t":"text"},{"k":"received","l":"تاريخ الاستلام","t":"date"},{"k":"on_time","l":"التوريد في الموعد","t":"select","opts":["نعم","لا"]},{"k":"conform","l":"المواد مطابقة","t":"select","opts":["نعم","لا"]},{"k":"issues","l":"الملاحظات / المشاكل","t":"textarea","full":true}]},"QF-PP-01-1":{"payee":"المورد","amount":false,"list":[{"k":"po_no","l":"رقم أمر الشراء","t":"text","req":true},{"k":"dn","l":"رقم إشعار التسليم","t":"text"},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1},{"k":"ok","l":"مطابق؟","w":1}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PP-01-2":{"payee":null,"amount":false,"list":[{"k":"mrq","l":"مرجع طلب المواد","t":"text"},{"k":"project","l":"المشروع / الموقع / العميل","t":"text"},{"k":"receiver","l":"المستلم","t":"text"},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PP-01-4":{"payee":null,"amount":false,"list":[{"k":"source","l":"مصدر الإرجاع","t":"select","opts":["من العميل","من المشروع","إلى المورد"]},{"k":"reason","l":"سبب الإرجاع","t":"textarea","full":true},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PP-01-5":{"payee":null,"amount":true,"list":[{"k":"reason","l":"السبب","t":"textarea","full":true,"req":true},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1},{"k":"price","l":"سعر الوحدة","t":"num","w":1}],"price":true,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PP-01-6":{"payee":null,"amount":true,"list":[{"k":"reason","l":"سبب الشطب (تلف، انتهاء صلاحية، فقد…)","t":"textarea","full":true,"req":true},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1},{"k":"price","l":"سعر الوحدة","t":"num","w":1}],"price":true,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PP-01-7":{"payee":null,"amount":false,"list":[{"k":"date","l":"تاريخ الجرد","t":"date","req":true},{"k":"team","l":"لجنة الجرد","t":"text"},{"k":"items","l":"نتائج الجرد","t":"items","cols":[{"k":"item","l":"الصنف","w":3},{"k":"book","l":"الرصيد الدفتري","t":"num","w":1},{"k":"actual","l":"الرصيد الفعلي","t":"num","w":1},{"k":"note","l":"ملاحظات","w":2}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PP-01-3":{"payee":null,"amount":false,"list":[{"k":"item_code","l":"كود الصنف","t":"text","req":true},{"k":"unit","l":"الوحدة","t":"text"},{"k":"min","l":"حد الطلب","t":"num"},{"k":"location","l":"موقع التخزين","t":"text"},{"k":"moves","l":"حركة الصنف","t":"items","cols":[{"k":"date","l":"التاريخ","t":"date","w":1},{"k":"doc","l":"المستند","w":2},{"k":"in","l":"وارد","t":"num","w":1},{"k":"out","l":"منصرف","t":"num","w":1},{"k":"bal","l":"الرصيد","t":"num","w":1}],"price":false,"full":true}]},"QF-SA-01-5":{"payee":"العميل","amount":true,"list":[{"k":"contact","l":"الشخص المسؤول لدى العميل","t":"text"},{"k":"validity","l":"صلاحية العرض (يوم)","t":"num"},{"k":"delivery","l":"مدة التوريد والتركيب","t":"text"},{"k":"payment","l":"شروط الدفع","t":"text"},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1},{"k":"price","l":"سعر الوحدة","t":"num","w":1}],"price":true,"full":true},{"k":"vat","l":"الأسعار شاملة ضريبة القيمة المضافة؟","t":"select","opts":["لا","نعم"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-SA-01-1":{"payee":"العميل","amount":false,"list":[{"k":"qt_ref","l":"مرجع عرض السعر / العقد","t":"text"},{"k":"site","l":"موقع التركيب","t":"text"},{"k":"date","l":"الموعد المطلوب","t":"date"},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-SA-01-4":{"payee":null,"amount":false,"list":[{"k":"date","l":"التاريخ","t":"date","req":true},{"k":"visits","l":"الزيارات","t":"items","cols":[{"k":"client","l":"العميل","w":2},{"k":"purpose","l":"الغرض","w":2},{"k":"result","l":"النتيجة","w":2}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-SA-01-6":{"payee":null,"amount":false,"list":[{"k":"date","l":"التاريخ","t":"date","req":true},{"k":"total","l":"إجمالي المبيعات","t":"num"},{"k":"sales","l":"المبيعات","t":"items","cols":[{"k":"client","l":"العميل","w":2},{"k":"item","l":"البيان","w":3},{"k":"value","l":"القيمة","t":"num","w":1}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-SA-01-2":{"payee":null,"amount":false,"list":[{"k":"week","l":"الأسبوع (من – إلى)","t":"text"},{"k":"total","l":"إجمالي المبيعات","t":"num"},{"k":"summary","l":"الملخص والفرص","t":"textarea","full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-SA-01-3":{"payee":"اسم العميل","amount":false,"list":[{"k":"cr","l":"السجل التجاري / الرقم الضريبي","t":"text"},{"k":"contact","l":"الشخص المسؤول","t":"text"},{"k":"phone","l":"الجوال","t":"text"},{"k":"email","l":"البريد الإلكتروني","t":"text"},{"k":"city","l":"المدينة","t":"text"},{"k":"segment","l":"القطاع","t":"select","opts":["مستشفيات","شركات تشغيل وصيانة","حكومي","صناعي","تجاري","أفراد"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-CA-01-4":{"payee":"العميل","amount":false,"list":[{"k":"date","l":"تاريخ الشكوى","t":"date"},{"k":"channel","l":"طريقة الاستلام","t":"select","opts":["هاتف","بريد إلكتروني","خطاب","زيارة"]},{"k":"details","l":"تفاصيل الشكوى","t":"textarea","full":true,"req":true},{"k":"action","l":"الإجراء الفوري المتخذ","t":"textarea","full":true},{"k":"car","l":"يحتاج طلب إجراء تصحيحي؟","t":"select","opts":["لا","نعم"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-CS-01-1":{"payee":"العميل","amount":false,"list":[{"k":"q1","l":"جودة المنتجات/المحطات","t":"select","opts":["1","2","3","4","5"]},{"k":"q2","l":"سرعة الاستجابة","t":"select","opts":["1","2","3","4","5"]},{"k":"q3","l":"كفاءة الفنيين","t":"select","opts":["1","2","3","4","5"]},{"k":"q4","l":"الالتزام بالمواعيد","t":"select","opts":["1","2","3","4","5"]},{"k":"q5","l":"الأسعار","t":"select","opts":["1","2","3","4","5"]},{"k":"comments","l":"ملاحظات العميل","t":"textarea","full":true}]},"QF-SA-02-3":{"payee":"العميل","amount":false,"list":[{"k":"source","l":"مصدر الطلب (مناقصة / طلب مباشر)","t":"text"},{"k":"water","l":"نوع المياه وتحليلها","t":"text"},{"k":"capacity","l":"الطاقة المطلوبة","t":"text"},{"k":"reqs","l":"المتطلبات الفنية والتعاقدية","t":"textarea","full":true},{"k":"able","l":"قدرة الشركة على التنفيذ","t":"select","opts":["نعم","نعم بشروط","لا"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-SA-02-1":{"payee":"العميل","amount":true,"list":[{"k":"scope","l":"نطاق العمل والمواصفات","t":"textarea","full":true,"req":true},{"k":"duration","l":"مدة التنفيذ","t":"text"},{"k":"items","l":"البنود","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1},{"k":"price","l":"سعر الوحدة","t":"num","w":1}],"price":true,"full":true},{"k":"vat","l":"الأسعار شاملة ضريبة القيمة المضافة؟","t":"select","opts":["لا","نعم"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-SA-02-2":{"payee":"العميل","amount":false,"list":[{"k":"contract","l":"مرجع العقد / أمر الشراء","t":"text"},{"k":"site","l":"الموقع","t":"text"},{"k":"start","l":"تاريخ البدء","t":"date"},{"k":"end","l":"تاريخ الانتهاء المتوقع","t":"date"},{"k":"scope","l":"وصف العمل","t":"textarea","full":true,"req":true},{"k":"team","l":"الفريق المكلف","t":"text"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-SA-02-4":{"payee":"العميل","amount":false,"list":[{"k":"site","l":"الموقع","t":"text"},{"k":"date","l":"تاريخ التسليم","t":"date"},{"k":"plant","l":"المحطة / الموديل / الرقم التسلسلي","t":"text"},{"k":"trainees","l":"المتدربون من طرف العميل","t":"textarea","full":true},{"k":"results","l":"نتائج التشغيل عند التسليم","t":"textarea","full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-SA-02-5":{"payee":"العميل","amount":false,"list":[{"k":"site","l":"الموقع","t":"text"},{"k":"month","l":"الشهر","t":"text"},{"k":"tds","l":"TDS المنتج (ppm)","t":"num"},{"k":"ph","l":"pH","t":"num"},{"k":"obs","l":"الملاحظات","t":"textarea","full":true}]},"QF-QC-01-3":{"payee":"العميل","amount":false,"list":[{"k":"site","l":"الموقع","t":"text"},{"k":"plant","l":"المحطة","t":"text"},{"k":"date","l":"التاريخ","t":"date"},{"k":"readings","l":"القراءات","t":"items","cols":[{"k":"param","l":"العنصر","w":2},{"k":"value","l":"القراءة","w":1},{"k":"limit","l":"الحد","w":1},{"k":"ok","l":"مطابق؟","w":1}],"price":false,"full":true},{"k":"result","l":"النتيجة","t":"select","opts":["مقبول","مقبول بملاحظات","مرفوض"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-IT-01-1":{"payee":"العميل","amount":false,"list":[{"k":"site","l":"الموقع","t":"text"},{"k":"items","l":"الأصناف المركبة","t":"items","cols":[{"k":"item","l":"رقم الصنف","w":2},{"k":"batch","l":"رقم التشغيلة","w":2},{"k":"serial","l":"الرقم التسلسلي","w":2},{"k":"date","l":"تاريخ التركيب","t":"date","w":1}],"price":false,"full":true}]},"QF-MA-01-1":{"payee":"العميل","amount":false,"list":[{"k":"type","l":"نوع الصيانة","t":"select","opts":["تصحيحية","وقائية","طارئة"]},{"k":"site","l":"الموقع / المستشفى","t":"text","req":true},{"k":"plant","l":"المحطة / الجهاز","t":"text"},{"k":"fault","l":"وصف العطل / الطلب","t":"textarea","full":true,"req":true},{"k":"done","l":"الأعمال المنفذة","t":"textarea","full":true},{"k":"items","l":"قطع الغيار المستخدمة","t":"items","cols":[{"k":"item","l":"الصنف / البند","w":3},{"k":"spec","l":"الموديل / المواصفات","w":3},{"k":"qty","l":"الكمية","t":"num","w":1},{"k":"unit","l":"الوحدة","w":1}],"price":false,"full":true},{"k":"tech","l":"الفني المنفذ","t":"text"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-MA-01-3":{"payee":null,"amount":false,"list":[{"k":"year","l":"السنة / الفترة","t":"text"},{"k":"plan","l":"الجدول","t":"items","cols":[{"k":"site","l":"الموقع","w":2},{"k":"plant","l":"المحطة","w":2},{"k":"freq","l":"التكرار","w":1},{"k":"next","l":"الزيارة القادمة","t":"date","w":1}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-IC-01-2":{"payee":null,"amount":false,"list":[{"k":"device","l":"الجهاز ورقمه التسلسلي","t":"text","req":true},{"k":"kind","l":"نوع المعايرة","t":"select","opts":["داخلية","خارجية"]},{"k":"date","l":"تاريخ المعايرة","t":"date"},{"k":"next","l":"تاريخ المعايرة القادمة","t":"date"},{"k":"std","l":"المحلول / المرجع المستخدم","t":"text"},{"k":"result","l":"النتيجة","t":"select","opts":["صالح","يحتاج ضبط","غير صالح"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-IC-01-1":{"payee":null,"amount":false,"list":[{"k":"device","l":"اسم الجهاز","t":"text","req":true},{"k":"serial","l":"الرقم التسلسلي","t":"text"},{"k":"location","l":"مكان الاستخدام","t":"text"},{"k":"freq","l":"دورية المعايرة","t":"text"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-QC-01-1":{"payee":null,"amount":false,"list":[{"k":"site","l":"مصدر العينة / الموقع","t":"text","req":true},{"k":"date","l":"تاريخ أخذ العينة","t":"date"},{"k":"results","l":"النتائج","t":"items","cols":[{"k":"param","l":"العنصر","w":2},{"k":"value","l":"النتيجة","w":1},{"k":"unit","l":"الوحدة","w":1},{"k":"limit","l":"الحد المسموح","w":1}],"price":false,"full":true},{"k":"result","l":"الحكم","t":"select","opts":["مطابق","غير مطابق"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-QC-01-2":{"payee":null,"amount":false,"list":[{"k":"product","l":"المنتج / المحطة","t":"text","req":true},{"k":"lot","l":"الدفعة / الرقم التسلسلي","t":"text"},{"k":"tests","l":"الاختبارات ونتائجها","t":"textarea","full":true},{"k":"result","l":"القرار","t":"select","opts":["مقبول","مرفوض","مقبول بشروط"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-NC-01-1":{"payee":null,"amount":false,"list":[{"k":"source","l":"المصدر","t":"select","opts":["مواد واردة","أثناء التركيب","لدى العميل","تدقيق داخلي","أخرى"]},{"k":"item","l":"المنتج / المادة","t":"text","req":true},{"k":"desc","l":"وصف عدم المطابقة","t":"textarea","full":true,"req":true},{"k":"decision","l":"القرار","t":"select","opts":["إعادة تشغيل","إرجاع للمورد","قبول بانحراف (بموافقة المدير العام)","إتلاف"]},{"k":"car","l":"مرجع الإجراء التصحيحي","t":"text"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-CA-01-1":{"payee":null,"amount":false,"list":[{"k":"dept","l":"القسم / الموقع","t":"text"},{"k":"desc","l":"وصف المشكلة","t":"textarea","full":true,"req":true},{"k":"impact","l":"الأثر","t":"text"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-CA-01-2":{"payee":null,"amount":false,"list":[{"k":"ref","l":"المرجع (شكوى / عدم مطابقة / تدقيق)","t":"text"},{"k":"to","l":"الجهة المسؤولة","t":"text"},{"k":"problem","l":"المشكلة","t":"textarea","full":true,"req":true},{"k":"root","l":"تحليل السبب الجذري","t":"textarea","full":true},{"k":"action","l":"الإجراء التصحيحي","t":"textarea","full":true},{"k":"due","l":"الموعد","t":"date"},{"k":"verify","l":"التحقق من الفعالية","t":"textarea","full":true}]},"QF-PA-01-1":{"payee":null,"amount":false,"list":[{"k":"dept","l":"القسم / الموقع","t":"text"},{"k":"desc","l":"وصف المشكلة المحتملة","t":"textarea","full":true,"req":true},{"k":"suggest","l":"الاقتراح","t":"text"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-PA-01-2":{"payee":null,"amount":false,"list":[{"k":"ref","l":"المرجع","t":"text"},{"k":"to","l":"الجهة المسؤولة","t":"text"},{"k":"risk","l":"المشكلة المحتملة","t":"textarea","full":true,"req":true},{"k":"action","l":"الإجراء الوقائي","t":"textarea","full":true},{"k":"due","l":"الموعد","t":"date"},{"k":"verify","l":"التحقق من الفعالية","t":"textarea","full":true}]},"QF-IA-01-2":{"payee":null,"amount":false,"list":[{"k":"period","l":"الفترة","t":"text"},{"k":"plan","l":"البرنامج","t":"items","cols":[{"k":"dept","l":"القسم / الإجراء","w":3},{"k":"auditor","l":"المدقق","w":2},{"k":"date","l":"التاريخ","t":"date","w":1}],"price":false,"full":true},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-IA-01-1":{"payee":null,"amount":false,"list":[{"k":"dept","l":"القسم المدقق عليه","t":"text","req":true},{"k":"clause","l":"الإجراء / البند","t":"text"},{"k":"finding","l":"الملاحظة","t":"textarea","full":true,"req":true},{"k":"action","l":"الإجراء المتفق عليه","t":"text"},{"k":"due","l":"الموعد","t":"date"}]},"QF-IA-01-4":{"payee":null,"amount":false,"list":[{"k":"dept","l":"القسم","t":"text","req":true},{"k":"date","l":"التاريخ","t":"date"},{"k":"auditor","l":"المدقق","t":"text"},{"k":"nc","l":"عدد حالات عدم المطابقة","t":"num"},{"k":"summary","l":"الملخص","t":"textarea","full":true}]},"QF-DOC-02-1":{"payee":null,"amount":false,"list":[{"k":"doc","l":"رقم واسم الوثيقة","t":"text","req":true},{"k":"kind","l":"نوع الطلب","t":"select","opts":["إصدار جديد","تعديل","إلغاء"]},{"k":"change","l":"التعديل المطلوب","t":"textarea","full":true,"req":true},{"k":"why","l":"المبرر","t":"textarea","full":true}]},"QF-DA-01-1":{"payee":null,"amount":false,"list":[{"k":"period","l":"الفترة","t":"text"},{"k":"data","l":"البيانات المحللة","t":"text"},{"k":"results","l":"النتائج","t":"textarea","full":true},{"k":"reco","l":"التوصيات","t":"textarea","full":true}]},"QF-CS-01-2":{"payee":null,"amount":false,"list":[{"k":"period","l":"الفترة (نصف سنوي)","t":"text"},{"k":"n","l":"عدد الاستبيانات","t":"num"},{"k":"avg","l":"متوسط الرضا (من 5)","t":"num"},{"k":"results","l":"النتائج","t":"textarea","full":true},{"k":"actions","l":"الإجراءات المقترحة","t":"textarea","full":true}]},"QF-HR-01-7":{"payee":null,"amount":false,"list":[{"k":"kind","l":"نوع الإجازة","t":"select","opts":["سنوية","مرضية","اضطرارية","بدون راتب","أخرى"]},{"k":"from","l":"من","t":"date","req":true},{"k":"to","l":"إلى","t":"date","req":true},{"k":"days","l":"عدد الأيام","t":"num"},{"k":"sub","l":"البديل أثناء الإجازة","t":"text"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"HR-ADV":{"payee":"الموظف","amount":true,"list":[{"k":"reason","l":"السبب","t":"textarea","full":true,"req":true},{"k":"install","l":"عدد الأقساط","t":"num"},{"k":"bank","l":"البنك","t":"text"},{"k":"iban","l":"رقم الآيبان IBAN","t":"text"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-HR-01-6":{"payee":null,"amount":false,"list":[{"k":"job","l":"المسمى الوظيفي","t":"text","req":true},{"k":"dept","l":"القسم","t":"text"},{"k":"count","l":"العدد","t":"num"},{"k":"quals","l":"المؤهلات والخبرات","t":"textarea","full":true},{"k":"why","l":"مبرر الاحتياج","t":"textarea","full":true},{"k":"salary","l":"الراتب المقترح","t":"num"}]},"QF-HR-01-8":{"payee":null,"amount":false,"list":[{"k":"emp","l":"اسم الموظف","t":"text","req":true},{"k":"date","l":"تاريخ المخالفة","t":"date"},{"k":"desc","l":"وصف المخالفة","t":"textarea","full":true,"req":true},{"k":"penalty","l":"الجزاء","t":"select","opts":["لفت نظر","إنذار أول","إنذار ثانٍ","خصم","أخرى"]}]},"QF-HR-01-9":{"payee":"الموظف","amount":true,"list":[{"k":"join","l":"تاريخ المباشرة","t":"date"},{"k":"last","l":"آخر يوم عمل","t":"date"},{"k":"reason","l":"سبب انتهاء الخدمة","t":"select","opts":["استقالة","انتهاء عقد","إنهاء من الشركة"]},{"k":"eos","l":"مكافأة نهاية الخدمة","t":"num"},{"k":"leave","l":"رصيد الإجازات","t":"num"},{"k":"deduct","l":"الخصومات","t":"num"},{"k":"clear","l":"إخلاء الطرف من العهد","t":"select","opts":["تم","لم يتم"]},{"k":"bank","l":"البنك","t":"text"},{"k":"iban","l":"رقم الآيبان IBAN","t":"text"},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-HR-01-3":{"payee":null,"amount":true,"list":[{"k":"year","l":"السنة","t":"text"},{"k":"plan","l":"الخطة","t":"items","cols":[{"k":"course","l":"الدورة","w":3},{"k":"who","l":"الموظفون","w":2},{"k":"date","l":"الموعد","w":1},{"k":"cost","l":"التكلفة","t":"num","w":1}],"price":false,"full":true}]},"QF-HR-01-1":{"payee":null,"amount":false,"list":[{"k":"emp","l":"الموظف","t":"text","req":true},{"k":"course","l":"الدورة","t":"text","req":true},{"k":"provider","l":"الجهة","t":"text"},{"k":"date","l":"التاريخ","t":"date"},{"k":"hours","l":"الساعات","t":"num"},{"k":"eval","l":"تقييم الفعالية","t":"select","opts":["فعال","فعال جزئياً","غير فعال"]}]},"QF-HR-01-2":{"payee":null,"amount":false,"list":[{"k":"emp","l":"الموظف","t":"text","req":true},{"k":"year","l":"الفترة","t":"text"},{"k":"r1","l":"جودة العمل","t":"select","opts":["1","2","3","4","5"]},{"k":"r2","l":"الالتزام","t":"select","opts":["1","2","3","4","5"]},{"k":"r3","l":"العمل الجماعي","t":"select","opts":["1","2","3","4","5"]},{"k":"r4","l":"المبادرة","t":"select","opts":["1","2","3","4","5"]},{"k":"needs","l":"الاحتياجات التدريبية","t":"textarea","full":true}]},"QF-HR-01-4":{"payee":null,"amount":false,"list":[{"k":"emp","l":"الموظف","t":"text","req":true},{"k":"job","l":"الوظيفة","t":"text"},{"k":"acad","l":"المؤهل الأكاديمي","t":"text"},{"k":"exp","l":"الخبرة العملية","t":"text"},{"k":"result","l":"النتيجة","t":"select","opts":["كفء","يحتاج تدريب","غير كفء"]},{"k":"notes","l":"ملاحظات","t":"textarea","full":true}]},"QF-HR-01-5":{"payee":null,"amount":false,"list":[{"k":"job","l":"المسمى الوظيفي","t":"text","req":true},{"k":"dept","l":"القسم","t":"text"},{"k":"reports","l":"يرفع تقاريره إلى","t":"text"},{"k":"duties","l":"المهام والمسؤوليات","t":"textarea","full":true},{"k":"quals","l":"المؤهلات المطلوبة","t":"textarea","full":true}]}};
+const SB_URL='https://ohxftquphdrnatgozste.supabase.co';
+const SB_KEY='sb_publishable_DQluaGn65gKgYBv0NtS4Yg_HeguplpJ';
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,storageKey:'winner-opas-auth'}});
+const BUCKET='opa-files';
+const S={me:null,users:{},pos:{},depts:[],forms:{},inbox:[],notifs:[],chan:null};
+const STATUS={pending:'قيد الاعتماد',returned:'مُعاد للتعديل',awaiting_transfer:'بانتظار التحويل',awaiting_settlement:'عهدة مفتوحة – بانتظار التسوية',settlement_review:'تسوية قيد المراجعة',closed:'مغلق',rejected:'مرفوض',cancelled:'ملغي'};
+const FLOW={record:'سجل – حفظ مباشر',approve:'اعتماد',transfer:'اعتماد + تحويل',transfer_settle:'اعتماد + تحويل + تسوية'};
+const ACT={submit:'تقديم الطلب',approve:'اعتماد',return:'إرجاع للتعديل',reject:'رفض',resubmit:'إعادة إرسال بعد التعديل',transfer:'رفع إيصال التحويل',settle:'رفع التسوية',close_settlement:'اعتماد التسوية وإغلاق العهدة',return_settlement:'إرجاع التسوية',cancel:'إلغاء الطلب',attach:'إرفاق ملفات',comment:'تعليق',skip:'تخطّي'};
+const FINAL=['closed','rejected','cancelled'];
+
+// ---------- utils ----------
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dt=v=>v?new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',',''):'—';
+const d0=v=>v?new Date(v).toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'}):'—';
+const money=v=>(v===null||v===undefined||v==='')?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isNaN(n)?0:n};
+function toast(m,err){const t=$('#toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',err?6000:3200)}
+const errMsg=e=>(e&&(e.message||e.error_description||e.error))||String(e);
+function posName(p){if(p==='MGR')return'المدير المباشر';return S.pos[p]?.name_ar||p}
+function uName(id){return S.users[id]?.full_name||'—'}
+function statusPill(r){let t=STATUS[r.status]||r.status;if(r.status==='closed'&&(r.flow==='transfer'))t='مغلق – تم التحويل';if(r.status==='closed'&&r.flow==='transfer_settle')t='مغلق – تمت التسوية';return`<span class="pill s-${r.status}">${esc(t)}</span>`}
+function modal(html){const bg=document.createElement('div');bg.className='modal-bg';bg.innerHTML=`<div class="modal">${html}</div>`;bg.addEventListener('mousedown',e=>{if(e.target===bg)bg.remove()});document.body.appendChild(bg);return bg}
+async function busy(btn,fn){if(btn){btn.disabled=true}try{return await fn()}catch(e){toast(errMsg(e),true)}finally{if(btn)btn.disabled=false}}
+function isAdmin(){return S.me&&(S.me.is_admin||S.me.position==='GM')}
+function go(h){if(location.hash===h)route();else location.hash=h}
+
+// ---------- auth ----------
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)return loginView();
+  await loadAll(session.user.id);
+}
+function loginView(msg){
+  if(S.chan){sb.removeChannel(S.chan);S.chan=null}
+  document.getElementById('app').innerHTML=`<div class="login"><div class="hd"><img src="${LOGO}" alt="Winner"><div>Winner OPAs · Operational Procedures</div></div>
+  <form class="bd" id="lf"><label class="f">Email<input type="email" id="le" required autocomplete="username" dir="ltr"></label>
+  <label class="f">Password<input type="password" id="lp" required autocomplete="current-password" dir="ltr"></label>
+  ${msg?`<div style="color:var(--red);font-weight:700;font-size:13.5px">${esc(msg)}</div>`:''}
+  <button class="btn" id="lb" style="justify-content:center">Sign in · دخول</button></form></div>`;
+  $('#lf').onsubmit=async e=>{e.preventDefault();await busy($('#lb'),async()=>{const {data,error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});if(error)throw new Error('بيانات الدخول غير صحيحة');await loadAll(data.user.id)})};
+}
+async function logout(){await sb.auth.signOut();S.me=null;location.hash='';loginView()}
+async function loadAll(uid){
+  const [u,p,d,f]=await Promise.all([sb.from('opa_users').select('*'),sb.from('opa_positions').select('*').order('sort'),sb.from('opa_departments').select('*').order('sort'),sb.from('opa_forms').select('*').order('sort')]);
+  for(const r of [u,p,d,f])if(r.error){toast(errMsg(r.error),true)}
+  S.users={};(u.data||[]).forEach(x=>S.users[x.id]=x);
+  S.me=S.users[uid];
+  if(!S.me||!S.me.active){await sb.auth.signOut();return loginView('هذا الحساب غير مسجّل أو غير مفعّل في نظام الإجراءات التشغيلية – راجع مدير النظام')}
+  S.pos={};(p.data||[]).forEach(x=>S.pos[x.code]=x);
+  S.depts=d.data||[];S.forms={};(f.data||[]).forEach(x=>S.forms[x.code]=x);
+  shell();subscribe();await refreshInbox();await refreshNotifs();route();
+}
+function shell(){
+  document.getElementById('app').innerHTML=`<header class="top"><div class="top-in">
+   <div class="brand" onclick="go('#/')"><img src="${LOGO}" alt="Winner"><div><h1>الإجراءات التشغيلية – شركة ونر للتجارة</h1><small>نظام إدارة الجودة · Winner OPAs · ${new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})}</small></div></div>
+   <nav class="main">
+    <button class="nb" data-r="" onclick="go('#/')">الأقسام</button>
+    <button class="nb" data-r="requests" onclick="go('#/requests')">الطلبات<span class="cnt" id="inbc" style="display:none"></span></button>
+    <button class="nb" data-r="archive" onclick="go('#/archive')">الأرشيف</button>
+    ${isAdmin()?`<button class="nb" data-r="users" onclick="go('#/users')">المستخدمون</button><button class="nb" data-r="matrix" onclick="go('#/matrix')">مصفوفة الصلاحيات</button>`:''}
+    <button class="nb" onclick="notifList()">🔔<span class="cnt" id="ntc" style="display:none"></span></button>
+    <span class="who">${esc(S.me.full_name)} · ${esc(posName(S.me.position))}</span>
+    <button class="nb" onclick="pwdModal()">كلمة المرور</button>
+    <button class="nb" onclick="logout()">خروج</button>
+   </nav></div></header><div id="notif" class="noprint"></div><main id="main"></main>`;
+}
+function setNav(r){document.querySelectorAll('.nb[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===r))}
+
+// ---------- notifications ----------
+function subscribe(){
+  if(S.chan)sb.removeChannel(S.chan);
+  S.chan=sb.channel('opa-notif-'+S.me.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'opa_notifications',filter:'user_id=eq.'+S.me.id},async p=>{toast('🔔 '+p.new.msg);await refreshNotifs();await refreshInbox();const h=location.hash;if(h.startsWith('#/requests')||h==='#/'||h==='')route()}).subscribe();
+  clearInterval(S.poll);S.poll=setInterval(async()=>{if(S.me){await refreshNotifs();await refreshInbox()}},60000);
+}
+async function refreshNotifs(){
+  const {data}=await sb.from('opa_notifications').select('*').eq('user_id',S.me.id).is('read_at',null).order('created_at',{ascending:false}).limit(30);
+  S.notifs=data||[];
+  const c=$('#ntc');if(c){c.style.display=S.notifs.length?'':'none';c.textContent=S.notifs.length}
+  const box=$('#notif');if(!box)return;
+  const top=S.notifs.slice(0,4);
+  box.innerHTML=top.map(n=>`<div class="nbar ${esc(n.kind)}" onclick="openNotif(${n.id},'${n.request_id}')">${n.kind==='transferred'?'💸':n.kind==='returned'||n.kind==='rejected'?'⚠️':n.kind==='done'?'✅':'📝'} ${esc(n.msg)}<span class="x">${dt(n.created_at)} · اضغط للفتح</span></div>`).join('')
+   +(S.notifs.length>4?`<div class="hint" style="margin:-2px 4px 8px">+ ${S.notifs.length-4} تنبيهات أخرى – <a onclick="notifList()">عرض الكل</a></div>`:'')
+   +(S.notifs.length?`<div style="text-align:left;margin:-4px 0 6px"><a class="hint" onclick="readAll()">تعليم الكل كمقروء</a></div>`:'');
+}
+async function openNotif(id,rid){await sb.rpc('opa_mark_read_request',{p_req:rid});await refreshNotifs();go('#/r/'+rid)}
+async function readAll(){await sb.rpc('opa_mark_read',{p_ids:null});await refreshNotifs()}
+async function notifList(){
+  const {data}=await sb.from('opa_notifications').select('*').eq('user_id',S.me.id).order('created_at',{ascending:false}).limit(40);
+  const m=modal(`<h3>التنبيهات</h3><div class="log">${(data||[]).map(n=>`<div style="cursor:pointer;${n.read_at?'opacity:.6':''}" data-r="${n.request_id}">${n.read_at?'':'🔵 '}${esc(n.msg)}<br><small>${dt(n.created_at)}</small></div>`).join('')||'<div class="empty">لا توجد تنبيهات</div>'}</div><div class="row" style="margin-top:12px"><button class="btn l sm" id="ra">تعليم الكل كمقروء</button></div>`);
+  m.querySelectorAll('[data-r]').forEach(el=>el.onclick=async()=>{m.remove();await sb.rpc('opa_mark_read_request',{p_req:el.dataset.r});await refreshNotifs();go('#/r/'+el.dataset.r)});
+  m.querySelector('#ra').onclick=async()=>{await readAll();m.remove()};
+}
+async function refreshInbox(){
+  const {data,error}=await sb.rpc('opa_inbox');if(error)return;
+  S.inbox=data||[];const c=$('#inbc');if(c){c.style.display=S.inbox.length?'':'none';c.textContent=S.inbox.length}
+}
+
+// ---------- router ----------
+window.addEventListener('hashchange',route);
+async function route(){
+  if(!S.me)return;
+  const h=location.hash.replace(/^#\/?/,'');const [a,b]=h.split('/');
+  setNav(a||'');window.scrollTo(0,0);
+  const m=$('#main');m.innerHTML='<div class="empty">جاري التحميل…</div>';
+  try{
+    if(!a)await homeView();
+    else if(a==='d')await deptView(b);
+    else if(a==='new')await formView(decodeURIComponent(b));
+    else if(a==='edit')await formView(null,b);
+    else if(a==='r')await reqView(b);
+    else if(a==='requests')await requestsView();
+    else if(a==='archive')await archiveView();
+    else if(a==='users'&&isAdmin())await usersView();
+    else if(a==='matrix'&&isAdmin())await matrixView();
+    else await homeView();
+  }catch(e){m.innerHTML=`<div class="empty" style="color:var(--red)">${esc(errMsg(e))}</div>`}
+}
+
+// ---------- views: home & departments ----------
+async function homeView(){
+  const mine=await sb.from('opa_requests').select('id,status').eq('requester',S.me.id).not('status','in','(closed,rejected,cancelled)');
+  const month=new Date();month.setDate(1);month.setHours(0,0,0,0);
+  const closed=await sb.from('opa_requests').select('id',{count:'exact',head:true}).eq('status','closed').gte('closed_at',month.toISOString());
+  const inboxBy={};S.inbox.forEach(r=>{const d=S.forms[r.form_code]?.dept;inboxBy[d]=(inboxBy[d]||0)+1});
+  const fc={};Object.values(S.forms).filter(f=>f.active).forEach(f=>fc[f.dept]=(fc[f.dept]||0)+1);
+  const colors=['var(--navy)','var(--green)','var(--purple)','var(--amber)','var(--blue)','#2a8f8f','#c0632b','var(--green)','#8a4fa0'];
+  $('#main').innerHTML=`<div class="crumb">الرئيسية</div><h2 class="pt">أهلاً ${esc(S.me.full_name)}</h2>
+  <div class="kpis"><div class="kpi" onclick="go('#/requests')"><b>${S.inbox.length}</b><span>تنتظر إجراءك</span></div>
+  <div class="kpi a" onclick="go('#/requests')"><b>${(mine.data||[]).length}</b><span>طلباتي المفتوحة</span></div>
+  <div class="kpi g" onclick="go('#/archive')"><b>${closed.count??0}</b><span>طلبات أُغلقت هذا الشهر</span></div></div>
+  <h3 class="sec">الأقسام</h3><div class="tiles">${S.depts.map((d,i)=>`<div class="tile" style="border-top-color:${colors[i%colors.length]}" onclick="go('#/d/${d.code}')">${inboxBy[d.code]?`<span class="badge">${inboxBy[d.code]}</span>`:''}<div class="ic">${d.icon||'📁'}</div><b>${esc(d.name_ar)}</b><span>${fc[d.code]||0} نموذج</span></div>`).join('')}</div>`;
+}
+function chainText(f){
+  const st=(f.chain||[]).map(s=>posName(s.pos)+(s.min?` (من ${money(s.min).replace('.00','')} ريال)`:''));
+  if(f.flow==='transfer'||f.flow==='transfer_settle')st.push('التحويل ورفع الإيصال ('+posName(f.transfer_pos)+')');
+  if(f.flow==='transfer_settle')st.push('التسوية بالفواتير ← المحاسب');
+  if(!st.length)return'حفظ وأرشفة مباشرة بدون اعتماد';
+  return 'مقدم الطلب ← '+st.join(' ← ');
+}
+async function deptView(code){
+  const d=S.depts.find(x=>x.code===code);if(!d)return homeView();
+  const forms=Object.values(S.forms).filter(f=>f.dept===code&&f.active).sort((a,b)=>a.sort-b.sort);
+  const {data:rec}=await sb.from('opa_requests').select('*').eq('form_dept',code).order('updated_at',{ascending:false}).limit(12);
+  $('#main').innerHTML=`<div class="crumb"><a onclick="go('#/')">الأقسام</a> › ${esc(d.name_ar)}</div><h2 class="pt">${d.icon||''} ${esc(d.name_ar)}</h2>
+  <div class="forms">${forms.map(f=>`<div class="fcard ${f.flow}"><div class="row" style="justify-content:space-between"><span class="code">${esc(f.code)} · ${esc(f.proc||'')}</span><span class="pill f-${f.flow}">${FLOW[f.flow]}</span></div>
+   <b>${esc(f.name_ar)}${f.is_new?' <span class="pill" style="background:#fff3d6;color:var(--amber)">جديد</span>':''}</b><div class="chainp">${esc(chainText(f))}</div>
+   <div><button class="btn sm" onclick="go('#/new/${encodeURIComponent(f.code)}')">+ تعبئة النموذج</button></div></div>`).join('')}</div>
+  <h3 class="sec">آخر طلبات القسم</h3>${reqTable(rec||[])}`;
+}
+function reqTable(rows,opt={}){
+  if(!rows.length)return'<div class="empty">لا توجد طلبات</div>';
+  return`<table class="t"><tr><th>الرقم</th><th>النموذج</th><th>العنوان</th><th>المستفيد</th><th>المبلغ (ريال)</th><th>مقدم الطلب</th><th>${opt.stage?'المرحلة الحالية':'آخر تحديث'}</th><th>الحالة</th></tr>
+  ${rows.map(r=>`<tr class="clk" onclick="go('#/r/${r.id}')"><td dir="ltr" style="text-align:right;font-weight:700">${esc(r.ref)}</td><td>${esc(S.forms[r.form_code]?.name_ar||r.form_code)}</td><td>${esc(r.title)}</td><td>${esc(r.payee||'—')}</td><td>${money(r.amount)}</td><td>${esc(uName(r.requester))}</td><td>${opt.stage?esc(stageLabel(r)):dt(r.updated_at)}</td><td>${statusPill(r)}</td></tr>`).join('')}</table>`;
+}
+function stageLabel(r){
+  if(r.status==='pending'){const p=r.chain?.[r.step]?.pos;return'بانتظار: '+(p==='MGR'?'المدير المباشر ('+uName(S.users[r.requester]?.manager_id)+')':posName(p))}
+  if(r.status==='awaiting_transfer')return'بانتظار التحويل: '+posName(r.transfer_pos);
+  if(r.status==='returned')return'عند مقدم الطلب للتعديل';
+  if(r.status==='awaiting_settlement')return'عند المستلم لرفع الفواتير';
+  if(r.status==='settlement_review')return'مراجعة التسوية: المحاسب';
+  return STATUS[r.status];
+}
+
+// ---------- form fill / edit ----------
+function fieldHTML(fd,val){
+  const v=val??'';const req=fd.req?' <span class="req">*</span>':'';const cls=fd.full||fd.t==='textarea'||fd.t==='items'?'f full':'f';
+  if(fd.t==='items')return`<div class="full"><label class="f"><span>${esc(fd.l)}${req}</span></label>${itemsHTML(fd,Array.isArray(val)?val:[])}</div>`;
+  let inp;
+  if(fd.t==='textarea')inp=`<textarea data-k="${fd.k}">${esc(v)}</textarea>`;
+  else if(fd.t==='select')inp=`<select data-k="${fd.k}"><option value="">—</option>${fd.opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  else inp=`<input data-k="${fd.k}" type="${fd.t==='num'?'number':fd.t==='date'?'date':'text'}" ${fd.t==='num'?'step="any"':''} value="${esc(v)}" ${fd.k==='iban'?'dir="ltr"':''}>`;
+  return`<label class="${cls}"><span>${esc(fd.l)}${req}</span>${inp}</label>`;
+}
+function itemsHTML(fd,rows){
+  if(!rows.length)rows=[{}];
+  const head=fd.cols.map(c=>`<th>${esc(c.l)}</th>`).join('')+(fd.price?'<th>الإجمالي</th>':'')+'<th></th>';
+  return`<div style="overflow-x:auto"><table class="items" data-items="${fd.k}" data-price="${fd.price?1:0}"><tr>${head}</tr>${rows.map(r=>itemRow(fd,r)).join('')}</table></div>
+  <div class="row" style="justify-content:space-between;margin-top:6px"><button type="button" class="btn l sm" onclick="addItem(this,'${fd.k}')">+ إضافة بند</button>${fd.price?`<div class="total" data-total="${fd.k}"></div>`:''}</div>`;
+}
+function itemRow(fd,r){
+  return`<tr>${fd.cols.map(c=>`<td style="min-width:${(c.w||1)*55}px"><input data-c="${c.k}" type="${c.t==='num'?'number':c.t==='date'?'date':'text'}" ${c.t==='num'?'step="any"':''} value="${esc(r[c.k]??'')}" oninput="calcItems()"></td>`).join('')}${fd.price?'<td class="lt" style="font-weight:700;white-space:nowrap"></td>':''}<td><button type="button" class="del" onclick="this.closest('tr').remove();calcItems()">×</button></td></tr>`;
+}
+function addItem(btn,k){const fd=S._ff.list.find(x=>x.k===k);const t=document.querySelector(`table[data-items="${k}"]`);t.insertAdjacentHTML('beforeend',itemRow(fd,{}));calcItems()}
+function calcItems(){
+  document.querySelectorAll('table[data-items][data-price="1"]').forEach(t=>{let s=0;t.querySelectorAll('tr').forEach((tr,i)=>{if(!i)return;const q=num(tr.querySelector('[data-c="qty"]')?.value),p=num(tr.querySelector('[data-c="price"]')?.value);const lt=tr.querySelector('.lt');if(lt)lt.textContent=money(q*p);s+=q*p});
+    const vat=document.querySelector('[data-k="vat"]')?.value==='نعم';const tot=document.querySelector(`[data-total="${t.dataset.items}"]`);
+    if(tot)tot.textContent=s?`الإجمالي: ${money(s)}${vat?` + الضريبة 15% = ${money(s*1.15)}`:''} ريال`:'';
+    const am=$('#f_amount');if(am&&s){am.value=(vat?s*1.15:s).toFixed(2);am.readOnly=true}});
+}
+function collect(ff){
+  const data={};const errs=[];
+  ff.list.forEach(fd=>{
+    if(fd.t==='items'){const t=document.querySelector(`table[data-items="${fd.k}"]`);const rows=[];t.querySelectorAll('tr').forEach((tr,i)=>{if(!i)return;const o={};let any=false;tr.querySelectorAll('[data-c]').forEach(inp=>{o[inp.dataset.c]=inp.value.trim();if(inp.value.trim())any=true});if(any)rows.push(o)});data[fd.k]=rows;if(fd.req&&!rows.length)errs.push(fd.l)}
+    else{const el=document.querySelector(`[data-k="${fd.k}"]`);const v=el?el.value.trim():'';if(v)data[fd.k]=v;if(fd.req&&!v)errs.push(fd.l)}
+  });return{data,errs};
+}
+async function formView(code,editId){
+  let r=null;
+  if(editId){const q=await sb.from('opa_requests').select('*').eq('id',editId).single();if(q.error)throw q.error;r=q.data;code=r.form_code;if(r.status!=='returned'||r.requester!==S.me.id){go('#/r/'+editId);return}}
+  const f=S.forms[code];if(!f)return homeView();
+  const ff=FORM_FIELDS[code]||{list:[]};S._ff=ff;
+  const d=S.depts.find(x=>x.code===f.dept);
+  const hasPriced=ff.list.some(x=>x.t==='items'&&x.price);
+  const data=r?.data||{};
+  $('#main').innerHTML=`<div class="crumb"><a onclick="go('#/')">الأقسام</a> › <a onclick="go('#/d/${f.dept}')">${esc(d?.name_ar)}</a> › ${esc(f.name_ar)}</div>
+  <h2 class="pt">${editId?'تعديل وإعادة إرسال – '+esc(r.ref):esc(f.name_ar)}</h2>
+  <div class="note"><b>${esc(f.code)}</b> · ${esc(f.proc||'')} · <b>مسار الاعتماد:</b> ${esc(chainText(f))}${f.note?'<br>'+esc(f.note):''}</div>
+  ${editId?`<div class="card a"><b>سبب الإرجاع:</b> <span id="retnote">…</span></div>`:''}
+  <div class="card"><div class="grid">
+   <label class="f full"><span>عنوان الطلب / الموضوع <span class="req">*</span></span><input id="f_title" value="${esc(r?.title||'')}" placeholder="وصف مختصر يظهر في القوائم والأرشيف"></label>
+   ${ff.payee?`<label class="f">${esc(ff.payee)}<input id="f_payee" value="${esc(r?.payee||'')}"></label>`:''}
+   ${ff.amount?`<label class="f"><span>المبلغ (ريال سعودي)${hasPriced?' – يُحسب من البنود':' <span class="req">*</span>'}</span><input id="f_amount" type="number" step="0.01" value="${r?.amount??''}"></label>`:''}
+   ${ff.list.map(fd=>fieldHTML(fd,data[fd.k])).join('')}
+   ${editId?'':`<label class="f full">مرفقات (عرض سعر، فاتورة، صور…)<input type="file" id="f_files" multiple></label>`}
+  </div>
+  <div class="row" style="margin-top:16px"><button class="btn g" id="sendb">${editId?'إعادة الإرسال':f.flow==='record'?'حفظ وأرشفة':'إرسال للاعتماد'}</button><button class="btn l" onclick="history.back()">رجوع</button></div></div>`;
+  document.querySelectorAll('[data-k="vat"]').forEach(e=>e.addEventListener('change',calcItems));calcItems();
+  if(editId){const {data:a}=await sb.from('opa_actions').select('note').eq('request_id',editId).eq('action','return').order('id',{ascending:false}).limit(1);$('#retnote').textContent=a?.[0]?.note||'—'}
+  $('#sendb').onclick=e=>busy(e.target,async()=>{
+    const title=$('#f_title').value.trim();if(!title)throw new Error('اكتب عنوان الطلب');
+    const {data:dd,errs}=collect(ff);if(errs.length)throw new Error('أكمل الحقول المطلوبة: '+errs.join('، '));
+    const payee=$('#f_payee')?.value.trim()||null;const amtEl=$('#f_amount');const amount=amtEl&&amtEl.value!==''?num(amtEl.value):null;
+    if(ff.amount&&!hasPriced&&!(amount>0))throw new Error('اكتب المبلغ');
+    if(hasPriced&&ff.amount&&!(amount>0))throw new Error('أدخل الكمية والسعر في البنود');
+    if(editId){const {error}=await sb.rpc('opa_act',{p_id:editId,p_action:'resubmit',p_note:null,p_files:[],p_extra:{title,payee:payee||'',amount:amount??'',data:dd}});if(error)throw error;toast('تمت إعادة إرسال الطلب');await refreshInbox();go('#/r/'+editId);return}
+    const {data:nr,error}=await sb.rpc('opa_submit',{p_form:code,p_title:title,p_amount:amount,p_payee:payee,p_data:dd});if(error)throw error;
+    const files=$('#f_files')?.files;
+    if(files&&files.length){try{const up=await uploadFiles(nr.id,'attachment',files);const {error:e2}=await sb.rpc('opa_act',{p_id:nr.id,p_action:'attach',p_note:null,p_files:up,p_extra:{}});if(e2)throw e2}catch(e3){toast('تم إرسال الطلب لكن تعذر رفع المرفقات: '+errMsg(e3),true)}}
+    toast('تم إرسال الطلب '+nr.ref);await refreshInbox();go('#/r/'+nr.id);
+  });
+}
+async function uploadFiles(rid,kind,files){
+  const out=[];
+  for(const file of files){
+    if(file.size>20*1024*1024)throw new Error('الملف '+file.name+' أكبر من 20MB');
+    const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6)||'bin';
+    const path=`${rid}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+    const {error}=await sb.storage.from(BUCKET).upload(path,file,{contentType:file.type||undefined,upsert:false});
+    if(error)throw error;out.push({path,name:file.name});
+  }return out;
+}
+async function download(path,name){
+  const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(path,600,{download:name});
+  if(error)return toast(errMsg(error),true);window.open(data.signedUrl,'_blank');
+}
+
+// ---------- request view ----------
+async function reqView(id){
+  const [rq,ac,fl]=await Promise.all([sb.from('opa_requests').select('*').eq('id',id).maybeSingle(),sb.from('opa_actions').select('*').eq('request_id',id).order('id'),sb.from('opa_files').select('*').eq('request_id',id).order('id')]);
+  if(rq.error)throw rq.error;if(!rq.data){$('#main').innerHTML='<div class="empty">الطلب غير موجود أو ليس لديك صلاحية الاطلاع عليه</div>';return}
+  const r=rq.data,acts=ac.data||[],files=fl.data||[];const f=S.forms[r.form_code]||{name_ar:r.form_code};const ff=FORM_FIELDS[r.form_code]||{list:[]};
+  sb.rpc('opa_mark_read_request',{p_req:id}).then(refreshNotifs);
+  const mine=S.inbox.some(x=>x.id===r.id);const isReq=r.requester===S.me.id;
+  const kv=[];
+  if(ff.payee)kv.push(`<div><small>${esc(ff.payee)}</small><span>${esc(r.payee||'—')}</span></div>`);
+  if(r.amount!==null)kv.push(`<div><small>المبلغ</small><span style="font-weight:800">${money(r.amount)} ريال</span></div>`);
+  ff.list.forEach(fd=>{const v=r.data?.[fd.k];if(fd.t==='items'){if(Array.isArray(v)&&v.length)kv.push(`<div class="full"><small>${esc(fd.l)}</small>${itemsRO(fd,v)}</div>`)}else if(v!==undefined&&v!=='')kv.push(`<div class="${fd.t==='textarea'||fd.full?'full':''}"><small>${esc(fd.l)}</small><span>${esc(v)}</span></div>`)});
+  if(r.transfer_ref)kv.push(`<div><small>مرجع التحويل البنكي</small><span>${esc(r.transfer_ref)}</span></div>`);
+  if(r.settled_amount!==null)kv.push(`<div><small>المبلغ المصروف (التسوية)</small><span>${money(r.settled_amount)} ريال${r.amount?` · المتبقي ${money(r.amount-r.settled_amount)}`:''}</span></div>`);
+  const fk={attachment:'📎 مرفقات الطلب',transfer:'💸 إيصال التحويل',settlement:'🧾 مستندات التسوية'};
+  const filesHTML=['transfer','attachment','settlement'].map(k=>{const L=files.filter(x=>x.kind===k);return L.length?`<div style="margin-bottom:6px"><small class="hint">${fk[k]}</small><div class="files">${L.map(x=>`<a class="${k}" data-dl="${esc(x.path)}" data-nm="${esc(x.name)}">⬇ ${esc(x.name)}</a>`).join('')}</div></div>`:''}).join('');
+  $('#main').innerHTML=`<div class="crumb noprint"><a onclick="go('#/')">الأقسام</a> › <a onclick="go('#/d/${f.dept}')">${esc(S.depts.find(d=>d.code===f.dept)?.name_ar||'')}</a> › ${esc(r.ref)}</div>
+  <div class="print-only" style="text-align:center;margin-bottom:10px"><img src="${LOGO}" style="height:50px;background:#1b2330;padding:6px;border-radius:6px"><div style="font-weight:800">شركة ونر للتجارة – الإجراءات التشغيلية</div></div>
+  <div class="row" style="justify-content:space-between"><h2 class="pt" style="margin-bottom:4px"><span dir="ltr">${esc(r.ref)}</span> · ${esc(f.name_ar)}</h2><div class="row noprint">${statusPill(r)}<button class="btn l sm" onclick="window.print()">🖨 طباعة / PDF</button></div></div>
+  <div class="hint" style="margin-bottom:12px">${esc(f.code)} · ${esc(f.proc||'')} · مقدم الطلب: <b>${esc(uName(r.requester))}</b> (${esc(posName(S.users[r.requester]?.position))}) · ${dt(r.created_at)}</div>
+  <div class="two"><div>
+   ${actionPanel(r,mine,isReq)}
+   <div class="card"><h3 class="sec" style="margin-top:0">${esc(r.title)}</h3><div class="kv">${kv.join('')}</div></div>
+   ${files.length?`<div class="card g"><h3 class="sec" style="margin-top:0">الملفات</h3>${filesHTML}</div>`:''}
+   <div class="card n noprint"><h3 class="sec" style="margin-top:0">تعليق / إرفاق</h3><textarea id="cm" placeholder="اكتب تعليقاً أو استفساراً…"></textarea><div class="row" style="margin-top:8px"><button class="btn sm" id="cmb">إرسال التعليق</button>${FINAL.includes(r.status)?'':`<input type="file" id="atf" multiple style="width:auto"><button class="btn l sm" id="atb">إرفاق</button>`}</div></div>
+  </div><div>
+   <div class="card p"><h3 class="sec" style="margin-top:0">مسار الاعتماد</h3>${stepper(r,acts)}</div>
+   <div class="card n"><h3 class="sec" style="margin-top:0">سجل الإجراءات</h3><div class="log">${acts.map(a=>`<div><b>${esc(ACT[a.action]||a.action)}</b>${a.actor_name?' – '+esc(a.actor_name)+' <small>('+esc(a.actor_pos||'')+')</small>':''}${a.note?`<br>${esc(a.note)}`:''}<br><small>${dt(a.at)}</small></div>`).join('')}</div></div>
+  </div></div>`;
+  bindActions(r);
+  document.querySelectorAll('[data-dl]').forEach(a=>a.onclick=()=>download(a.dataset.dl,a.dataset.nm));
+  $('#cmb').onclick=e=>busy(e.target,async()=>{const t=$('#cm').value.trim();if(!t)throw new Error('اكتب التعليق');const {error}=await sb.rpc('opa_act',{p_id:r.id,p_action:'comment',p_note:t,p_files:[],p_extra:{}});if(error)throw error;toast('تم');reqView(r.id)});
+  const atb=$('#atb');if(atb)atb.onclick=e=>busy(e.target,async()=>{const fs=$('#atf').files;if(!fs.length)throw new Error('اختر ملفاً');const up=await uploadFiles(r.id,r.status==='awaiting_settlement'?'settlement':'attachment',fs);const {error}=await sb.rpc('opa_act',{p_id:r.id,p_action:'attach',p_note:null,p_files:up,p_extra:{}});if(error)throw error;toast('تم الإرفاق');reqView(r.id)});
+}
+function itemsRO(fd,rows){let s=0;return`<table class="t" style="margin-top:4px"><tr>${fd.cols.map(c=>`<th>${esc(c.l)}</th>`).join('')}${fd.price?'<th>الإجمالي</th>':''}</tr>${rows.map(x=>{const lt=num(x.qty)*num(x.price);s+=lt;return`<tr>${fd.cols.map(c=>`<td>${esc(x[c.k]??'')}</td>`).join('')}${fd.price?`<td>${money(lt)}</td>`:''}</tr>`}).join('')}${fd.price?`<tr><td colspan="${fd.cols.length}" style="text-align:left;font-weight:800">المجموع</td><td style="font-weight:800">${money(s)}</td></tr>`:''}</table>`}
+function stepper(r,acts){
+  const cyc=acts.filter(a=>a.cycle===r.cycle);
+  const out=[];const sub=cyc.find(a=>a.action==='submit'||a.action==='resubmit');
+  out.push(`<div class="stp ok"><div class="dot">✓</div><div><b>تقديم الطلب</b><div class="m">${esc(uName(r.requester))} · ${dt(sub?.at||r.created_at)}${r.cycle>1?' · (إعادة إرسال '+(r.cycle-1)+')':''}</div></div></div>`);
+  (r.chain||[]).forEach((s,i)=>{
+    const a=cyc.filter(x=>x.step===i&&['approve','reject','return','skip'].includes(x.action)).pop();
+    let cls='',dot=i+1,m='';
+    const who=s.pos==='MGR'?'المدير المباشر'+(S.users[r.requester]?.manager_id?' ('+uName(S.users[r.requester].manager_id)+')':''):posName(s.pos);
+    if(a?.action==='approve'){cls='ok';dot='✓';m=`اعتمد: ${esc(a.actor_name)} · ${dt(a.at)}${a.note?'<br>'+esc(a.note):''}`}
+    else if(a?.action==='skip'){cls='skip';dot='–';m=esc(a.note)}
+    else if(a?.action==='reject'){cls='bad';dot='✕';m=`رفض: ${esc(a.actor_name)} · ${dt(a.at)}<br>${esc(a.note)}`}
+    else if(a?.action==='return'&&r.status==='returned'){cls='ret';dot='↩';m=`أعاده: ${esc(a.actor_name)} · ${dt(a.at)}<br>${esc(a.note)}`}
+    else if(r.status==='pending'&&r.step===i){cls='cur';m='⏳ بانتظار الاعتماد الآن'}
+    else m=s.min?`مطلوب إذا كان المبلغ ${money(s.min)} ريال فأكثر`:'لاحقاً';
+    out.push(`<div class="stp ${cls}"><div class="dot">${dot}</div><div><b>${esc(who)}</b><div class="m">${m}</div></div></div>`);
+  });
+  if(r.flow==='transfer'||r.flow==='transfer_settle'){
+    const t=acts.filter(x=>x.action==='transfer').pop();
+    const cls=t?'ok':r.status==='awaiting_transfer'?'cur':'';
+    out.push(`<div class="stp ${cls}"><div class="dot">${t?'✓':'💸'}</div><div><b>التحويل ورفع الإيصال – ${esc(posName(r.transfer_pos))}</b><div class="m">${t?`${esc(t.actor_name)} · ${dt(t.at)}`:cls?'⏳ بانتظار التحويل':'لاحقاً'}</div></div></div>`);
+  }
+  if(r.flow==='transfer_settle'){
+    const st=acts.filter(x=>x.action==='close_settlement').pop();
+    const cls=st?'ok':['awaiting_settlement','settlement_review'].includes(r.status)?'cur':'';
+    out.push(`<div class="stp ${cls}"><div class="dot">${st?'✓':'🧾'}</div><div><b>تسوية العهدة – المستلم ثم المحاسب</b><div class="m">${st?`${esc(st.actor_name)} · ${dt(st.at)}`:r.status==='awaiting_settlement'?'⏳ بانتظار رفع الفواتير':r.status==='settlement_review'?'⏳ بانتظار مراجعة المحاسب':'لاحقاً'}</div></div></div>`);
+  }
+  const fin=r.status==='closed'?'ok':r.status==='rejected'?'bad':r.status==='cancelled'?'skip':'';
+  out.push(`<div class="stp ${fin}"><div class="dot">${fin==='ok'?'✓':fin==='bad'?'✕':'🗄'}</div><div><b>${r.status==='rejected'?'مرفوض':r.status==='cancelled'?'ملغي':'الإغلاق والأرشفة'}</b><div class="m">${r.closed_at?dt(r.closed_at):''}</div></div></div>`);
+  return`<div class="steps">${out.join('')}</div>`;
+}
+function actionPanel(r,mine,isReq){
+  if(r.status==='pending'&&mine)return`<div class="card a noprint"><h3 class="sec" style="margin-top:0">مطلوب إجراءك</h3><textarea id="an" placeholder="ملاحظة (مطلوبة في حالة الإرجاع أو الرفض)"></textarea>
+   <div class="row" style="margin-top:10px"><button class="btn g" data-a="approve">✓ اعتماد</button><button class="btn a" data-a="return">↩ إرجاع للتعديل</button><button class="btn r" data-a="reject">✕ رفض</button></div></div>`;
+  if(r.status==='awaiting_transfer'&&mine)return`<div class="card p noprint"><h3 class="sec" style="margin-top:0">💸 التحويل ورفع الإيصال</h3>
+   <div class="note">حوّل مبلغ <b>${money(r.amount)} ريال</b> إلى <b>${esc(r.payee||'—')}</b>${r.data?.iban?` · IBAN: <span dir="ltr">${esc(r.data.iban)}</span>`:''}${r.data?.bank?` · ${esc(r.data.bank)}`:''}، ثم ارفع إيصال التحويل من البنك.</div>
+   <div class="grid"><label class="f full"><span>Upload Transaction – إيصال التحويل <span class="req">*</span></span><input type="file" id="tf" multiple accept="image/*,application/pdf"></label>
+   <label class="f">رقم مرجع التحويل<input id="tr" dir="ltr"></label><label class="f">ملاحظة<input id="an"></label></div>
+   <div class="row" style="margin-top:12px"><button class="btn g" data-a="transfer">رفع الإيصال و${r.flow==='transfer_settle'?'فتح العهدة':'إغلاق الحالة'}</button></div></div>`;
+  if(r.status==='awaiting_settlement'&&isReq)return`<div class="card a noprint"><h3 class="sec" style="margin-top:0">🧾 تسوية العهدة</h3>
+   <div class="note">تم تحويل ${money(r.amount)} ريال. بعد الصرف ارفع الفواتير والمستندات واكتب إجمالي ما صُرف.</div>
+   <div class="grid"><label class="f full"><span>الفواتير والمستندات <span class="req">*</span></span><input type="file" id="tf" multiple></label>
+   <label class="f"><span>إجمالي المصروف (ريال) <span class="req">*</span></span><input type="number" step="0.01" id="sa"></label><label class="f">ملاحظة<input id="an"></label></div>
+   <div class="row" style="margin-top:12px"><button class="btn g" data-a="settle">إرسال التسوية للمحاسب</button></div></div>`;
+  if(r.status==='settlement_review'&&mine)return`<div class="card a noprint"><h3 class="sec" style="margin-top:0">مراجعة تسوية العهدة</h3>
+   <div class="note">مبلغ العهدة ${money(r.amount)} · المصروف ${money(r.settled_amount)} · الفرق ${money((r.amount||0)-(r.settled_amount||0))} ريال</div>
+   <textarea id="an" placeholder="ملاحظة (مطلوبة عند الإرجاع)"></textarea><div class="row" style="margin-top:10px"><button class="btn g" data-a="close_settlement">✓ اعتماد التسوية وإغلاق العهدة</button><button class="btn a" data-a="return_settlement">↩ إرجاع للمستلم</button></div></div>`;
+  if(r.status==='returned'&&isReq)return`<div class="card a noprint"><h3 class="sec" style="margin-top:0">الطلب مُعاد إليك للتعديل</h3><div class="row"><button class="btn" onclick="go('#/edit/${r.id}')">✎ تعديل وإعادة الإرسال</button><button class="btn r" data-a="cancel">إلغاء الطلب</button></div></div>`;
+  if(r.status==='pending'&&isReq)return`<div class="card noprint"><div class="row" style="justify-content:space-between"><span>الطلب الآن: <b>${esc(stageLabel(r))}</b></span><button class="btn r sm" data-a="cancel">إلغاء الطلب</button></div></div>`;
+  if(!FINAL.includes(r.status))return`<div class="card noprint"><span>المرحلة الحالية: <b>${esc(stageLabel(r))}</b></span></div>`;
+  return'';
+}
+function bindActions(r){
+  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>busy(b,async()=>{
+    const a=b.dataset.a;const note=$('#an')?.value.trim()||null;let files=[],extra={};
+    if(['return','reject','return_settlement'].includes(a)&&!note)throw new Error('اكتب السبب في خانة الملاحظة');
+    if(a==='reject'&&!confirm('رفض الطلب نهائياً؟'))return;
+    if(a==='cancel'&&!confirm('إلغاء الطلب؟'))return;
+    if(a==='transfer'||a==='settle'){const fs=$('#tf').files;if(!fs.length)throw new Error(a==='transfer'?'ارفع إيصال التحويل':'ارفع الفواتير');
+      if(a==='settle'){const v=$('#sa').value;if(v==='')throw new Error('اكتب إجمالي المصروف');extra.settled_amount=v}
+      if(a==='transfer')extra.transfer_ref=$('#tr').value.trim();
+      files=await uploadFiles(r.id,a==='transfer'?'transfer':'settlement',fs)}
+    const {error}=await sb.rpc('opa_act',{p_id:r.id,p_action:a,p_note:note,p_files:files,p_extra:extra});if(error)throw error;
+    toast({approve:'تم الاعتماد',return:'أُعيد الطلب لمقدمه',reject:'تم الرفض',transfer:'تم رفع الإيصال – وصل التنبيه للمحاسب ومقدم الطلب',settle:'أُرسلت التسوية للمحاسب',close_settlement:'تم إغلاق العهدة',return_settlement:'أُعيدت التسوية',cancel:'تم الإلغاء'}[a]||'تم');
+    await refreshInbox();reqView(r.id);
+  }));
+}
+
+// ---------- requests ----------
+async function requestsView(){
+  await refreshInbox();
+  const [mine,done]=await Promise.all([
+    sb.from('opa_requests').select('*').eq('requester',S.me.id).not('status','in','(closed,rejected,cancelled)').order('updated_at',{ascending:false}),
+    sb.from('opa_requests').select('*').in('status',['closed','rejected','cancelled']).order('updated_at',{ascending:false}).limit(15)]);
+  const quick=['QF-PU-01-1','FN-CA','QF-FN-01-3','QF-HR-01-7','GEN-01'].filter(c=>S.forms[c]?.active);
+  $('#main').innerHTML=`<div class="crumb"><a onclick="go('#/')">الأقسام</a> › الطلبات</div><h2 class="pt">الطلبات</h2>
+  <div class="row">${quick.map(c=>`<button class="btn" onclick="go('#/new/${c}')">${esc(S.forms[c].name_ar)} جديد</button>`).join('')}</div>
+  <h3 class="sec">تنتظر إجراءك (${S.inbox.length})</h3>${S.inbox.length?reqTable(S.inbox,{stage:1}):'<div class="empty">لا توجد طلبات</div>'}
+  <h3 class="sec">طلباتي قيد المتابعة (${(mine.data||[]).length})</h3>${reqTable(mine.data||[],{stage:1})}
+  <h3 class="sec">آخر الطلبات المنتهية</h3>${reqTable(done.data||[])}
+  <div style="margin-top:8px"><a class="hint" onclick="go('#/archive')">فتح الأرشيف الكامل</a></div>`;
+}
+
+// ---------- archive ----------
+async function archiveView(){
+  const fopts=Object.values(S.forms).sort((a,b)=>a.sort-b.sort).map(f=>`<option value="${esc(f.code)}">${esc(f.name_ar)}</option>`).join('');
+  $('#main').innerHTML=`<div class="crumb"><a onclick="go('#/')">الأقسام</a> › الأرشيف</div><h2 class="pt">الأرشيف الإلكتروني</h2>
+  <div class="note">كل طلب يُحفظ بمرفقاته وإيصالات التحويل وسجل كامل بمن اعتمد ومتى. لا يمكن حذف أو تعديل طلب بعد إغلاقه.</div>
+  <div class="filters noprint"><input id="aq" placeholder="بحث: رقم الطلب، العنوان، المستفيد"><select id="af"><option value="">كل النماذج</option>${fopts}</select>
+  <select id="ad"><option value="">كل الأقسام</option>${S.depts.map(d=>`<option value="${d.code}">${esc(d.name_ar)}</option>`).join('')}</select>
+  <select id="as"><option value="">كل الحالات</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+  <input type="date" id="a1" title="من"><input type="date" id="a2" title="إلى"></div>
+  <div class="row noprint" style="margin-bottom:10px"><button class="btn sm" id="asb">بحث</button><button class="btn l sm" id="acsv">تصدير Excel (CSV)</button><span class="hint" id="acount"></span></div><div id="ares"></div>`;
+  const run=async()=>{
+    let q=sb.from('opa_requests').select('*').order('created_at',{ascending:false}).limit(500);
+    const t=$('#aq').value.trim().replace(/[,()%*]/g,' ');if(t)q=q.or(`ref.ilike.%${t}%,title.ilike.%${t}%,payee.ilike.%${t}%`);
+    if($('#af').value)q=q.eq('form_code',$('#af').value);if($('#ad').value)q=q.eq('form_dept',$('#ad').value);if($('#as').value)q=q.eq('status',$('#as').value);
+    if($('#a1').value)q=q.gte('created_at',$('#a1').value+'T00:00:00+03:00');if($('#a2').value)q=q.lte('created_at',$('#a2').value+'T23:59:59+03:00');
+    const {data,error}=await q;if(error)throw error;S._arch=data||[];$('#acount').textContent=`${S._arch.length} طلب`;$('#ares').innerHTML=reqTable(S._arch);
+  };
+  $('#asb').onclick=e=>busy(e.target,run);$('#aq').onkeydown=e=>{if(e.key==='Enter')busy(null,run)};
+  $('#acsv').onclick=()=>{const rows=[['الرقم','النموذج','القسم','العنوان','المستفيد','المبلغ','مقدم الطلب','الحالة','تاريخ التقديم','تاريخ الإغلاق','مرجع التحويل']].concat((S._arch||[]).map(r=>[r.ref,S.forms[r.form_code]?.name_ar,S.depts.find(d=>d.code===r.form_dept)?.name_ar,r.title,r.payee,r.amount,uName(r.requester),STATUS[r.status],dt(r.created_at),dt(r.closed_at),r.transfer_ref]));
+    const csv='﻿'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Winner-OPAs-archive.csv';a.click()};
+  await busy(null,run);
+}
+
+// ---------- users (admin) ----------
+async function usersView(){
+  const {data:au}=await sb.functions.invoke('opa-users',{body:{action:'list'}});
+  const last={};(au?.users||[]).forEach(u=>last[u.id]=u.last_sign_in_at);
+  const {data}=await sb.from('opa_users').select('*').order('created_at');S.users={};(data||[]).forEach(x=>S.users[x.id]=x);
+  const missing=Object.keys(S.pos).filter(p=>!['EMP','SUPV','TECH','PRJ_ENG','SALES_REP','PUR_REP','FIN_MGR'].includes(p)&&!(data||[]).some(u=>u.position===p&&u.active));
+  $('#main').innerHTML=`<div class="crumb"><a onclick="go('#/')">الأقسام</a> › المستخدمون</div><div class="row" style="justify-content:space-between"><h2 class="pt">المستخدمون والهيكل الوظيفي</h2><button class="btn g" onclick="userModal()">+ مستخدم جديد</button></div>
+  ${missing.length?`<div class="note" style="border-right-color:var(--amber)">وظائف في مسارات الاعتماد بدون مستخدم حتى الآن: <b>${missing.map(posName).join('، ')}</b>. أي خطوة لهذه الوظائف تُتخطّى تلقائياً ويُسجَّل ذلك في الطلب.</div>`:''}
+  <table class="t"><tr><th>الاسم</th><th>البريد</th><th>الوظيفة</th><th>القسم</th><th>المدير المباشر</th><th>صلاحيات</th><th>آخر دخول</th><th></th></tr>
+  ${(data||[]).map(u=>`<tr style="${u.active?'':'opacity:.5'}"><td><b>${esc(u.full_name)}</b></td><td dir="ltr" style="text-align:right">${esc(u.email||'')}</td><td>${esc(posName(u.position))}</td><td>${esc(S.depts.find(d=>d.code===u.dept)?.name_ar||'—')}</td><td>${esc(u.manager_id?uName(u.manager_id):'—')}</td><td>${u.is_admin?'<span class="pill f-transfer">مدير النظام</span>':''}${u.active?'':'<span class="pill s-cancelled">موقوف</span>'}</td><td>${dt(last[u.id])}</td><td><button class="btn l sm" onclick="userModal('${u.id}')">تعديل</button></td></tr>`).join('')}</table>`;
+}
+function userModal(id){
+  const u=id?S.users[id]:{active:true,position:'EMP'};
+  const posO=Object.values(S.pos).sort((a,b)=>a.sort-b.sort).map(p=>`<option value="${p.code}" ${p.code===u.position?'selected':''}>${esc(p.name_ar)}</option>`).join('');
+  const depO=S.depts.map(d=>`<option value="${d.code}" ${d.code===u.dept?'selected':''}>${esc(d.name_ar)}</option>`).join('');
+  const mgrO=Object.values(S.users).filter(x=>x.id!==id&&x.active).map(x=>`<option value="${x.id}" ${x.id===u.manager_id?'selected':''}>${esc(x.full_name)} – ${esc(posName(x.position))}</option>`).join('');
+  const m=modal(`<h3>${id?'تعديل مستخدم':'مستخدم جديد'}</h3><div class="grid">
+   <label class="f">الاسم الكامل<input id="u_n" value="${esc(u.full_name||'')}"></label>
+   <label class="f">البريد الإلكتروني<input id="u_e" dir="ltr" value="${esc(u.email||'')}" ${id?'disabled':''}></label>
+   <label class="f">الوظيفة<select id="u_p">${posO}</select></label>
+   <label class="f">القسم<select id="u_d"><option value="">—</option>${depO}</select></label>
+   <label class="f">المدير المباشر (أول من يعتمد طلباته)<select id="u_m"><option value="">— بدون —</option>${mgrO}</select></label>
+   <label class="f">الجوال<input id="u_ph" dir="ltr" value="${esc(u.phone||'')}"></label>
+   <label class="f">${id?'كلمة مرور جديدة (اتركها فارغة بدون تغيير)':'كلمة المرور (8 أحرف على الأقل)'}<input id="u_pw" type="text" dir="ltr" autocomplete="off"></label>
+   <div class="f" style="justify-content:flex-end"><label><input type="checkbox" id="u_a" style="width:auto" ${u.is_admin?'checked':''}> مدير النظام</label><label><input type="checkbox" id="u_ac" style="width:auto" ${u.active!==false?'checked':''}> الحساب مفعّل</label></div>
+  </div><div class="hint" style="margin-top:8px">لو البريد له حساب سابق في RO Guard يُربط بنفس كلمة مروره.</div>
+  <div class="row" style="margin-top:14px"><button class="btn g" id="u_s">حفظ</button><button class="btn l" onclick="this.closest('.modal-bg').remove()">إلغاء</button></div>`);
+  m.querySelector('#u_s').onclick=e=>busy(e.target,async()=>{
+    const body={action:id?'update':'create',id,full_name:$('#u_n').value.trim(),email:$('#u_e').value.trim(),position:$('#u_p').value,dept:$('#u_d').value||null,manager_id:$('#u_m').value||null,phone:$('#u_ph').value.trim(),password:$('#u_pw').value||undefined,is_admin:$('#u_a').checked,active:$('#u_ac').checked};
+    if(!body.full_name)throw new Error('اكتب الاسم');
+    const {data,error}=await sb.functions.invoke('opa-users',{body});
+    if(error){let msg=errMsg(error);try{msg=(await error.context.json()).error||msg}catch(_){}throw new Error(msg)}
+    if(data?.error)throw new Error(data.error);
+    toast(data?.linked?'تم ربط الحساب الموجود – يدخل بنفس كلمة مروره':'تم الحفظ');m.remove();usersView();
+  });
+}
+function pwdModal(){
+  const m=modal(`<h3>تغيير كلمة المرور</h3><div class="grid"><label class="f">كلمة المرور الجديدة<input type="password" id="p1"></label><label class="f">تأكيد<input type="password" id="p2"></label></div>
+  <div class="hint" style="margin-top:6px">نفس الحساب مستخدم في RO Guard، فالتغيير يسري على الاثنين.</div><div class="row" style="margin-top:12px"><button class="btn g" id="ps">حفظ</button></div>`);
+  m.querySelector('#ps').onclick=e=>busy(e.target,async()=>{const a=$('#p1').value;if(a.length<8)throw new Error('8 أحرف على الأقل');if(a!==$('#p2').value)throw new Error('غير متطابقة');const {error}=await sb.auth.updateUser({password:a});if(error)throw error;toast('تم تغيير كلمة المرور');m.remove()});
+}
+
+// ---------- approval matrix (admin) ----------
+async function matrixView(){
+  const posOpts=sel=>`<option value="MGR" ${sel==='MGR'?'selected':''}>المدير المباشر</option>`+Object.values(S.pos).sort((a,b)=>a.sort-b.sort).map(p=>`<option value="${p.code}" ${p.code===sel?'selected':''}>${esc(p.name_ar)}</option>`).join('');
+  S._posOpts=posOpts;
+  $('#main').innerHTML=`<div class="crumb"><a onclick="go('#/')">الأقسام</a> › مصفوفة الصلاحيات</div><h2 class="pt">مصفوفة الصلاحيات ومسارات الاعتماد</h2>
+  <div class="note">لكل نموذج حدّد ترتيب من يعتمد. خانة <b>"من مبلغ"</b> تعني إن الخطوة مطلوبة فقط لو مبلغ الطلب يساوي الرقم ده أو أكبر (مثلاً المدير العام من 20,000 ريال). الخطوة تُتخطّى تلقائياً لو مقدم الطلب هو نفسه صاحب الوظيفة، أو لو نفس الشخص اعتمد في خطوة قبلها. التعديل يسري على الطلبات الجديدة فقط.</div>
+  ${S.depts.map(d=>`<h3 class="sec">${d.icon||''} ${esc(d.name_ar)}</h3>`+Object.values(S.forms).filter(f=>f.dept===d.code).sort((a,b)=>a.sort-b.sort).map(f=>`<div class="card ${f.flow==='record'?'n':f.flow.startsWith('transfer')?'p':''}" data-f="${esc(f.code)}" style="padding:12px 14px">
+   <div class="row" style="justify-content:space-between"><b>${esc(f.name_ar)} <span class="hint" dir="ltr">${esc(f.code)}</span></b><span class="pill f-${f.flow}">${FLOW[f.flow]}</span></div>
+   <div class="mx" style="margin-top:6px"><span class="hint">مقدم الطلب ←</span> <span class="chain">${(f.chain||[]).map(s=>mxStep(s)).join('')}</span><button class="btn l sm" onclick="mxAdd(this)">+ خطوة</button></div>
+   <div class="row" style="margin-top:8px">${f.flow.startsWith('transfer')?`<label class="hint">التحويل ورفع الإيصال بواسطة: <select class="tp" style="width:auto">${posOpts(f.transfer_pos).replace('<option value="MGR"','<option disabled value="MGR"')}</select></label>`:''}
+   <label class="hint"><input type="checkbox" class="act" style="width:auto" ${f.active?'checked':''}> النموذج مفعّل</label><button class="btn g sm" onclick="mxSave(this)">حفظ</button></div></div>`).join('')).join('')}`;
+}
+function mxStep(s){return`<span class="mx-step"><select class="sp">${S._posOpts(s.pos)}</select><input class="sm" type="number" placeholder="من مبلغ" value="${s.min??''}"><button type="button" class="del" style="background:none;border:0;color:var(--red);cursor:pointer" onclick="this.parentNode.remove()">×</button></span>`}
+function mxAdd(b){b.parentNode.querySelector('.chain').insertAdjacentHTML('beforeend',mxStep({pos:'GM'}))}
+async function mxSave(b){
+  const c=b.closest('[data-f]');const code=c.dataset.f;
+  const chain=[...c.querySelectorAll('.mx-step')].map(x=>{const o={pos:x.querySelector('.sp').value};const mn=x.querySelector('input.sm').value;if(mn!=='')o.min=num(mn);return o});
+  await busy(b,async()=>{const {error}=await sb.rpc('opa_set_form',{p_code:code,p_chain:chain,p_transfer_pos:c.querySelector('.tp')?.value||null,p_active:c.querySelector('.act').checked});if(error)throw error;
+    const {data}=await sb.from('opa_forms').select('*').eq('code',code).single();S.forms[code]=data;toast('تم حفظ مسار '+data.name_ar)});
+}
+
+sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'&&S.me){S.me=null;loginView()}});
+boot();
+</script>
+</body>
+</html>
